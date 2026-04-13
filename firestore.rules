@@ -1,0 +1,97 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required) - The unique identifier for the user.
+//   - email: string (required) - The user's email address.
+//   - displayName: string (optional) - The user's display name.
+//   - role: string (required, enum: ['admin', 'member']) - The user's role.
+//   - subscriptionStatus: string (optional, enum: ['active', 'inactive', 'pending']) - Subscription status.
+//   - planId: string (optional) - The ID of the subscribed plan.
+//   - stripeCustomerId: string (optional) - Stripe customer ID.
+//   - createdAt: timestamp (required) - Creation time.
+//
+// Collection: plans
+// Document ID: {planId}
+// Fields:
+//   - id: string (required) - Plan ID.
+//   - name: string (required) - Plan name.
+//   - price: number (required) - Monthly price.
+//   - features: list (optional) - List of features.
+//   - stripePriceId: string (optional) - Stripe price ID.
+//
+// Collection: attendance
+// Document ID: {attendanceId}
+// Fields:
+//   - userId: string (required) - User ID.
+//   - timestamp: timestamp (required) - Check-in time.
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "nexalabstech@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() < 100 &&
+             data.role in ['admin', 'member'];
+    }
+
+    function isValidPlan(data) {
+      return data.keys().hasAll(['id', 'name', 'price']) &&
+             data.id is string && data.name is string && data.price is number;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['userId', 'timestamp']) &&
+             data.userId is string && data.timestamp is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == 'member' || isAdmin());
+      allow update: if isAuthenticated() && (
+        (isOwner(userId) && request.resource.data.role == resource.data.role && isValidUser(request.resource.data)) ||
+        isAdmin()
+      );
+    }
+
+    match /plans/{planId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidPlan(request.resource.data);
+    }
+
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && isValidAttendance(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

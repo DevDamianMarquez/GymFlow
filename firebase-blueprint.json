@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the gym management system.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique identifier for the user." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "role": { "type": "string", "enum": ["admin", "member"], "description": "The user's role in the system." },
+        "subscriptionStatus": { "type": "string", "enum": ["active", "inactive", "pending"], "description": "The user's subscription status." },
+        "planId": { "type": "string", "description": "The ID of the plan the user is subscribed to." },
+        "stripeCustomerId": { "type": "string", "description": "The Stripe customer ID for the user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user account was created." }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Plan": {
+      "title": "Plan",
+      "description": "A subscription plan offered by the gym.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique identifier for the plan." },
+        "name": { "type": "string", "description": "The name of the plan." },
+        "price": { "type": "number", "description": "The monthly price of the plan." },
+        "features": { "type": "array", "items": { "type": "string" }, "description": "List of features included in the plan." },
+        "stripePriceId": { "type": "string", "description": "The Stripe price ID for this plan." }
+      },
+      "required": ["id", "name", "price"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "A record of a user's attendance at the gym.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user who attended." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the user checked in." }
+      },
+      "required": ["userId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and subscription data."
+    },
+    "/plans/{planId}": {
+      "schema": "Plan",
+      "description": "Available subscription plans."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": "Attendance",
+      "description": "Gym attendance logs."
+    }
+  }
+}

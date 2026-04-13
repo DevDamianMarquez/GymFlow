@@ -1,0 +1,5 @@
+{
+  "name": "GymFlow SaaS",
+  "description": "A micro SaaS for gym management, featuring user registration, subscription plans, and payment integration.",
+  "requestFramePermissions": []
+}
